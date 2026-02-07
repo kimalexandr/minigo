@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Курьер — доставка на маркетплейс</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --surface2: #243044;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #22c55e;
+      --warning: #eab308;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --safe-bottom: env(safe-area-inset-bottom, 12px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Manrope', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      padding-bottom: calc(60px + var(--safe-bottom));
+    }
+
+    /* Навигация по экранам (для прототипа) */
+    .nav-tabs {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 0 calc(8px + var(--safe-bottom)) 0;
+      z-index: 100;
+    }
+    .nav-tabs button {
+      background: none; border: none; color: var(--text-muted);
+      font-size: 11px; padding: 4px 12px; border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+    .nav-tabs button.active { color: var(--primary); background: rgba(59,130,246,0.15); }
+
+    .screen { display: none; padding: 16px; max-width: 420px; margin: 0 auto; }
+    .screen.active { display: block; }
+
+    .page-header {
+      font-size: 20px; font-weight: 700; margin-bottom: 20px;
+      padding-top: 8px;
+    }
+    .card {
+      background: var(--surface); border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 16px; margin-bottom: 12px;
+    }
+    .card-title { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+    label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--surface2);
+      color: var(--text); font-size: 15px; font-family: inherit;
+    }
+    input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 0.8; }
+    .row { display: flex; gap: 12px; }
+    .row > * { flex: 1; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 12px 20px; border-radius: var(--radius-sm);
+      font-size: 15px; font-weight: 600; font-family: inherit;
+      border: none; cursor: pointer; width: 100%;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-ghost { background: var(--surface2); color: var(--text); }
+    .btn-ghost:hover { background: var(--border); }
+    .mt-16 { margin-top: 16px; }
+    .mb-8 { margin-bottom: 8px; }
+
+    /* Роль: клиент / водитель */
+    .role-switch {
+      display: flex; background: var(--surface2); border-radius: var(--radius);
+      padding: 4px; margin-bottom: 20px;
+    }
+    .role-switch button {
+      flex: 1; padding: 10px; border: none; border-radius: var(--radius-sm);
+      background: transparent; color: var(--text-muted);
+      font-size: 14px; font-weight: 500; cursor: pointer;
+    }
+    .role-switch button.active { background: var(--primary); color: white; }
+
+    /* Статус водителя */
+    .status-cards { display: flex; flex-direction: column; gap: 10px; }
+    .status-card {
+      padding: 14px 16px; border-radius: var(--radius);
+      border: 2px solid var(--border); cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .status-card:hover { border-color: var(--text-muted); }
+    .status-card.selected { border-color: var(--primary); background: rgba(59,130,246,0.1); }
+    .status-card .name { font-weight: 600; margin-bottom: 4px; }
+    .status-card .hint { font-size: 13px; color: var(--text-muted); }
+
+    /* Догруз — направления */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 8px 14px; border-radius: 20px;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); font-size: 13px; cursor: pointer;
+    }
+    .chip.selected { background: var(--primary); border-color: var(--primary); color: white; }
+
+    /* Карта-заглушка */
+    .map-placeholder {
+      height: 160px; border-radius: var(--radius);
+      background: linear-gradient(135deg, var(--surface2) 0%, var(--surface) 100%);
+      border: 1px dashed var(--border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted); font-size: 14px;
+    }
+
+    /* Список заявок (превью) */
+    .order-preview {
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .order-preview:last-child { border-bottom: none; }
+    .order-preview .route { font-weight: 600; margin-bottom: 4px; }
+    .order-preview .meta { font-size: 13px; color: var(--text-muted); }
+
+    /* Профиль */
+    .profile-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .profile-row:last-child { border-bottom: none; }
+    .profile-row .key { color: var(--text-muted); font-size: 14px; }
+    .profile-row .val { font-weight: 500; }
+
+    /* Рейтинг */
+    .rating { color: var(--warning); font-size: 18px; }
+
+    /* Активные заявки */
+    .status-badge {
+      display: inline-block; padding: 4px 10px; border-radius: 20px;
+      font-size: 12px; font-weight: 500;
+    }
+    .status-badge.published { background: rgba(234,179,8,0.2); color: var(--warning); }
+    .status-badge.taken { background: rgba(59,130,246,0.2); color: var(--primary); }
+    .status-badge.in_progress { background: rgba(34,197,94,0.2); color: var(--success); }
+    .status-badge.completed { background: var(--surface2); color: var(--text-muted); }
+    .order-item {
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .order-item:last-child { border-bottom: none; }
+    .order-item .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+    .order-item .route { font-weight: 600; }
+    .order-item .meta { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+    .response-item {
+      background: var(--surface2); border-radius: var(--radius-sm);
+      padding: 10px 12px; margin-top: 8px; border: 1px solid var(--border);
+    }
+    .response-item .driver { font-weight: 600; font-size: 14px; }
+    .response-item .price { color: var(--primary); }
+    .response-item .comment { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+    .response-item .btn { width: auto; padding: 6px 12px; font-size: 13px; margin-top: 8px; }
+    .tabs-inline { display: flex; gap: 4px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tabs-inline button { padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface2); color: var(--text-muted); font-size: 13px; cursor: pointer; }
+    .tabs-inline button.active { background: var(--primary); border-color: var(--primary); color: white; }
+    .status-badge.draft { background: var(--surface2); color: var(--text-muted); }
+    .status-badge.cancelled { background: rgba(239,68,68,0.2); color: #f87171; }
+    .status-badge.reopened { background: rgba(234,179,8,0.25); color: var(--warning); }
+    .deadline { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .price-original { text-decoration: line-through; color: var(--text-muted); font-size: 13px; }
+    .price-final { font-weight: 600; color: var(--success); }
+    .btn-small { width: auto; padding: 6px 12px; font-size: 13px; margin-top: 6px; margin-right: 8px; }
+    .btn-danger { background: rgba(239,68,68,0.2); color: #f87171; }
+    .btn-danger:hover { background: rgba(239,68,68,0.35); }
+    .order-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .order-detail .section { margin-bottom: 16px; }
+    .order-detail .section-title { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+    .my-response { border-left: 3px solid var(--primary); }
+    .steps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .step { padding: 6px 12px; border-radius: var(--radius-sm); background: var(--surface2); font-size: 13px; }
+    .step.done { background: rgba(34,197,94,0.2); color: var(--success); }
+    .step.current { background: rgba(59,130,246,0.2); color: var(--primary); }
+    .driver-hint { background: rgba(59,130,246,0.1); border: 1px solid var(--primary); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+    .profile-block { margin-bottom: 16px; }
+    .profile-block .block-title { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+    .rating-big { font-size: 28px; font-weight: 700; color: var(--warning); }
+    .rating-stars { color: var(--warning); font-size: 18px; }
+    .rating-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 13px; }
+    .rating-bar-row .bar { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+    .rating-bar-row .bar span { display: block; height: 100%; background: var(--warning); border-radius: 3px; }
+    .review-card { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 8px; border: 1px solid var(--border); }
+    .review-card .review-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .review-card .review-stars { color: var(--warning); font-size: 14px; }
+    .review-card .review-date { font-size: 12px; color: var(--text-muted); }
+    .review-card .review-text { font-size: 14px; color: var(--text); }
+    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .photo-grid .photo-thumb { aspect-ratio: 1; border-radius: var(--radius-sm); background: var(--surface2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-muted); }
+    .text-muted { color: var(--text-muted); font-size: 13px; }
+    .link-muted { font-size: 12px; color: var(--primary); margin-left: 6px; text-decoration: none; }
+    .link-muted:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <!-- Выбор роли (главный экран) -->
+  <section id="screen-home" class="screen active">
+    <div class="page-header">Курьер</div>
+    <p class="card-title mb-8">Доставка на маркетплейс</p>
+    <div class="role-switch">
+      <button type="button" class="active" data-role="client">Клиент</button>
+      <button type="button" data-role="driver">Водитель</button>
+    </div>
+    <div class="card" id="home-links-client">
+      <div class="card-title">Быстрый доступ</div>
+      <div class="order-preview" data-go="order">
+        <div class="route">Новая заявка</div>
+        <div class="meta">Создать заказ на перевозку</div>
+      </div>
+      <div class="order-preview" data-go="orders">
+        <div class="route">Активные заявки</div>
+        <div class="meta">Статус: незакрытые, взятые, в процессе</div>
+      </div>
+      <div class="order-preview" data-go="map">
+        <div class="route">Заявки на карте</div>
+        <div class="meta">Карта с заявками и водителями</div>
+      </div>
+      <div class="order-preview" data-go="profile-client">
+        <div class="route">Профиль</div>
+        <div class="meta">Реквизиты, склад, контакты</div>
+      </div>
+    </div>
+    <div class="card" id="home-links-driver" style="display:none">
+      <div class="card-title">Быстрый доступ</div>
+      <div class="order-preview" data-go="orders">
+        <div class="route">Доступные заявки</div>
+        <div class="meta">Откликнуться на заявки</div>
+      </div>
+      <div class="order-preview" data-go="orders">
+        <div class="route">Мои заявки</div>
+        <div class="meta">Взятые и в процессе</div>
+      </div>
+      <div class="order-preview" data-go="map">
+        <div class="route">Заявки на карте</div>
+        <div class="meta">Карта заявок</div>
+      </div>
+      <div class="order-preview" data-go="profile-driver">
+        <div class="route">Мой профиль водителя</div>
+        <div class="meta">Компания, авто, водители</div>
+      </div>
+      <div class="order-preview" data-go="driver-status">
+        <div class="route">Мой статус</div>
+        <div class="meta">Свободен / догруз / занят</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Клиент: новая заявка -->
+  <section id="screen-order" class="screen">
+    <div class="page-header">Новая заявка</div>
+
+    <div class="card mb-8">
+      <label>Локация груза (адрес или точка на карте)</label>
+      <div class="map-placeholder mt-16">Карта — выбор точки</div>
+      <input type="text" placeholder="Москва, Варшавское шоссе, 132с9" class="mt-16" />
+    </div>
+
+    <div class="card mb-8">
+      <div class="card-title">Груз</div>
+      <div class="row mb-8">
+        <div><label>Кол-во мест</label><input type="number" placeholder="4" min="1" /></div>
+        <div><label>Тип</label><select id="cargo-type-select"><option value="pallet">Палеты</option><option value="box">Короба</option></select></div>
+      </div>
+      <p class="card-title" id="cargo-hint">Палета стандарт: 120×80×180 см, до 300 кг (16 коробок 60×40×40)</p>
+      <label>Вес 1 места, кг</label>
+      <input type="number" placeholder="до 300" id="cargo-weight" />
+    </div>
+
+    <div class="card mb-8">
+      <div class="card-title">Направление</div>
+      <select>
+        <option>WB</option>
+        <option>Озон</option>
+        <option>Яндекс Маркет</option>
+      </select>
+      <label class="mt-16">Склад выгрузки</label>
+      <select>
+        <option>Коледино</option>
+        <option>Подольск</option>
+        <option>Алексин</option>
+      </select>
+      <p class="card-title mt-16">Список пополняется из ваших заявок. Или введите свой склад при создании заявки.</p>
+    </div>
+
+    <div class="card mb-8">
+      <div class="card-title">Погрузка</div>
+      <div class="row mb-8">
+        <div><label>Дата</label><input type="date" /></div>
+        <div><label>С</label><input type="time" /></div>
+        <div><label>До</label><input type="time" /></div>
+      </div>
+      <label>Дата поставки на склад выгрузки</label>
+      <input type="date" class="mb-8" />
+      <label>Временной слот выгрузки</label>
+      <div class="chips mb-8">
+        <span class="chip selected" data-slot-type="fixed">Фиксированный слот</span>
+        <span class="chip" data-slot-type="range">Диапазон «с — до»</span>
+      </div>
+      <div id="slot-fixed">
+        <select><option>09:00–12:00</option><option>12:00–15:00</option><option>15:00–18:00</option></select>
+      </div>
+      <div id="slot-range" style="display:none">
+        <div class="row"><div><label>С</label><input type="time" /></div><div><label>До</label><input type="time" /></div></div>
+      </div>
+    </div>
+
+    <div class="card mb-8">
+      <div class="card-title">Дедлайн приёма откликов</div>
+      <p class="card-title">Водители смогут откликаться до этого момента</p>
+      <div class="chips mb-8">
+        <span class="chip selected" data-deadline-type="datetime">До даты и времени</span>
+        <span class="chip" data-deadline-type="hours">За N часов до погрузки</span>
+      </div>
+      <div id="deadline-datetime">
+        <div class="row"><div><label>Дата</label><input type="date" /></div><div><label>Время</label><input type="time" /></div></div>
+      </div>
+      <div id="deadline-hours" style="display:none">
+        <label>Часов до начала погрузки</label>
+        <input type="number" placeholder="12" min="1" />
+      </div>
+    </div>
+
+    <div class="card mb-8">
+      <label>Контакт ответственного</label>
+      <input type="tel" placeholder="+7 910 671-97-70" class="mb-8" />
+      <input type="text" placeholder="@nickname в Telegram" />
+    </div>
+
+    <div class="card mb-8">
+      <label>Цена за заказ, ₽</label>
+      <input type="number" placeholder="2000" id="order-price" />
+      <label class="mt-16">Форма оплаты</label>
+      <select><option>Наличные</option><option>Безнал</option><option>С НДС</option></select>
+      <label class="mt-16">Доп. услуги</label>
+      <input type="text" placeholder="Опционально" />
+    </div>
+
+    <button class="btn btn-ghost mt-16">Сохранить черновик</button>
+    <button class="btn btn-primary mt-16">Опубликовать заявку</button>
+  </section>
+
+  <!-- Водитель: статус и догруз -->
+  <section id="screen-driver-status" class="screen">
+    <div class="page-header">Мой статус</div>
+    <p class="card-title mb-8">Геолокация видна клиентам в зависимости от статуса</p>
+
+    <div class="status-cards">
+      <div class="status-card selected" data-status="free">
+        <div class="name">Свободен</div>
+        <div class="hint">Гео + кол-во мест + вес видны всем</div>
+      </div>
+      <div class="status-card" data-status="dogruz">
+        <div class="name">Догруз</div>
+        <div class="hint">Укажите направление и объём к догрузу</div>
+      </div>
+      <div class="status-card" data-status="busy">
+        <div class="name">Занят</div>
+        <div class="hint">Гео только клиентам, груз уже в авто</div>
+      </div>
+    </div>
+
+    <div id="dogruz-block" class="card mt-16" style="display:none">
+      <div class="card-title">Догруз по направлениям</div>
+      <div class="chips">
+        <span class="chip selected">WB</span>
+        <span class="chip">Озон</span>
+        <span class="chip">Яндекс</span>
+      </div>
+      <div class="row mt-16">
+        <div><label>Палет</label><input type="number" placeholder="2" /></div>
+        <div><label>Вес, кг</label><input type="number" placeholder="600" /></div>
+      </div>
+    </div>
+
+    <div class="card mt-16">
+      <div class="card-title">Доступно для догруза</div>
+      <p class="card-title">Мест: <strong>18 палет</strong>, вес до <strong>2500 кг</strong></p>
+    </div>
+
+    <button class="btn btn-primary mt-16">Обновить геолокацию</button>
+  </section>
+
+  <!-- Водитель: полный профиль и рейтинг (карточка для клиентов) -->
+  <section id="screen-driver-card" class="screen">
+    <div class="page-header">Профиль водителя</div>
+
+    <div class="card">
+      <div class="profile-block">
+        <div class="block-title">Контакт и рейтинг</div>
+        <div class="profile-row">
+          <span class="key">ФИО</span>
+          <span class="val">Иванов Иван Иванович</span>
+        </div>
+        <div class="profile-row">
+          <span class="key">Телефон</span>
+          <span class="val">+7 910 123-45-67</span>
+        </div>
+        <div class="profile-row">
+          <span class="key">Telegram</span>
+          <span class="val">@driver_nick</span>
+        </div>
+        <div class="profile-row">
+          <span class="key">Перевозок</span>
+          <span class="val">127</span>
+        </div>
+        <div class="profile-row">
+          <span class="key">Рейтинг</span>
+          <span class="val rating-big">4.8</span>
+          <span class="rating-stars">★★★★★</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="profile-block">
+        <div class="block-title">Компания</div>
+        <div class="profile-row"><span class="key">Название</span><span class="val">ИП Иванов</span></div>
+        <div class="profile-row"><span class="key">ИНН</span><span class="val">7707123456</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="profile-block">
+        <div class="block-title">Техника</div>
+        <div class="profile-row"><span class="key">Автомобилей</span><span class="val">2</span></div>
+        <div class="profile-row"><span class="key">Грузоподъёмность</span><span class="val">до 3,5 т</span></div>
+        <div class="profile-row"><span class="key">Палетомест</span><span class="val">18</span></div>
+        <div class="profile-row"><span class="key">Марки и гос. номера</span><span class="val">Газель А 123 BC 777, КамАЗ В 456 XY 199</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="profile-block">
+        <div class="block-title">Рейтинг по отзывам</div>
+        <div class="rating-bar-row"><span>5</span><span class="rating-stars">★</span><div class="bar"><span style="width:75%"></span></div><span class="text-muted">42</span></div>
+        <div class="rating-bar-row"><span>4</span><span class="rating-stars">★</span><div class="bar"><span style="width:20%"></span></div><span class="text-muted">11</span></div>
+        <div class="rating-bar-row"><span>3</span><span class="rating-stars">★</span><div class="bar"><span style="width:4%"></span></div><span class="text-muted">2</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="profile-block">
+        <div class="block-title">Последние отзывы клиентов</div>
+        <div class="review-card">
+          <div class="review-head">
+            <span class="review-stars">★★★★★</span>
+            <span class="review-date">05.02.2025</span>
+          </div>
+          <div class="review-text">Всё вовремя, аккуратная погрузка. Рекомендую.</div>
+        </div>
+        <div class="review-card">
+          <div class="review-head">
+            <span class="review-stars">★★★★☆</span>
+            <span class="review-date">01.02.2025</span>
+          </div>
+          <div class="review-text">Хороший водитель, единственное — позвонил с опозданием на 15 минут.</div>
+        </div>
+        <div class="review-card">
+          <div class="review-head">
+            <span class="review-stars">★★★★★</span>
+            <span class="review-date">28.01.2025</span>
+          </div>
+          <div class="review-text">Всё супер.</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary mt-16">Написать в Telegram</button>
+    <button class="btn btn-ghost mt-16">Позвонить</button>
+  </section>
+
+  <!-- Активные заявки (клиент и водитель видят статусы) -->
+  <section id="screen-orders" class="screen">
+    <div class="page-header">Активные заявки</div>
+    <div class="driver-hint" id="driver-bids-hint" style="display:none">У вас <strong>5 из 20</strong> активных откликов</div>
+    <div class="tabs-inline" id="order-tabs">
+      <button type="button" class="active" data-filter="all">Все</button>
+      <button type="button" data-filter="draft">Черновики</button>
+      <button type="button" data-filter="published">Ожидают откликов</button>
+      <button type="button" data-filter="taken">Взятые</button>
+      <button type="button" data-filter="progress">В процессе</button>
+      <button type="button" data-filter="completed">Завершённые</button>
+      <button type="button" data-filter="cancelled">Отменённые</button>
+    </div>
+    <div class="card" id="orders-list">
+      <!-- Черновик -->
+      <div class="order-item" data-status="draft">
+        <div class="head">
+          <span class="route">WB → Коледино, 2 палеты</span>
+          <span class="status-badge draft">Черновик</span>
+        </div>
+        <div class="meta">Не опубликовано · 2000 ₽</div>
+        <div class="order-actions">
+          <button class="btn btn-primary btn-small">Опубликовать</button>
+          <button class="btn btn-ghost btn-small">Редактировать</button>
+        </div>
+      </div>
+      <!-- Ожидает откликов: дедлайн, закрыть приём, отменить -->
+      <div class="order-item" data-status="published">
+        <div class="head">
+          <span class="route">WB → Коледино, 4 палеты</span>
+          <span class="status-badge published">Ожидает откликов</span>
+        </div>
+        <div class="meta">Погрузка 07.02, Варшавское шоссе 132с9</div>
+        <div class="meta">Ваша цена: <strong>2000 ₽</strong></div>
+        <div class="deadline">Отклики до: 06.02 18:00</div>
+        <div class="response-item">
+          <div class="driver">Иванов Иван · Газель <a href="#" class="link-muted" data-go="driver-card">Профиль и рейтинг</a></div>
+          <div class="price">Предложил 1 800 ₽</div>
+          <div class="comment">Подъеду с 10:00, могу взять ещё 2 палета по пути.</div>
+          <button class="btn btn-primary btn-small">Подтвердить</button>
+        </div>
+        <div class="response-item my-response">
+          <div class="driver">Петров Пётр · КамАЗ <span class="card-title">(ваш отклик)</span></div>
+          <div class="price">Вы предложили 2 200 ₽</div>
+          <div class="comment">Готов в указанное время.</div>
+          <button class="btn btn-ghost btn-small">Редактировать отклик</button>
+          <button class="btn btn-danger btn-small">Отозвать отклик</button>
+        </div>
+        <div class="order-actions">
+          <button class="btn btn-ghost btn-small">Закрыть приём откликов</button>
+          <button class="btn btn-danger btn-small">Отменить заявку</button>
+          <button class="btn btn-ghost btn-small" data-go="order-detail">Подробнее</button>
+        </div>
+      </div>
+      <!-- Взято: итоговая цена, отменить поездку -->
+      <div class="order-item" data-status="taken">
+        <div class="head">
+          <span class="route">Озон → Подольск, 2 палеты</span>
+          <span class="status-badge taken">Взято</span>
+        </div>
+        <div class="meta">Водитель Иванов · погрузка 08.02</div>
+        <div class="meta">Цена в заявке: <span class="price-original">2000 ₽</span> → Итоговая: <span class="price-final">1 800 ₽</span></div>
+        <div class="order-actions">
+          <button class="btn btn-primary btn-small" data-go="chat">Чат</button>
+          <button class="btn btn-danger btn-small">Отменить поездку</button>
+          <button class="btn btn-ghost btn-small" data-go="order-detail">Подробнее</button>
+        </div>
+      </div>
+      <!-- В процессе: шаги -->
+      <div class="order-item" data-status="progress">
+        <div class="head">
+          <span class="route">Яндекс → Алексин, 1 палета</span>
+          <span class="status-badge in_progress">В процессе</span>
+        </div>
+        <div class="meta">Водитель Иванов · Итоговая цена: 2000 ₽</div>
+        <div class="steps">
+          <span class="step done">Погрузка</span>
+          <span class="step current">В пути</span>
+          <span class="step">Выгрузка</span>
+          <span class="step">Завершено</span>
+        </div>
+        <div class="order-actions">
+          <button class="btn btn-primary btn-small" data-go="chat">Чат</button>
+          <button class="btn btn-danger btn-small">Отменить поездку</button>
+          <button class="btn btn-ghost btn-small" data-go="dispute">Открыть спор</button>
+        </div>
+      </div>
+      <!-- Водитель отказался — снова открыта -->
+      <div class="order-item" data-status="published">
+        <div class="head">
+          <span class="route">WB → Подольск, 3 палеты</span>
+          <span class="status-badge reopened">Водитель отказался — снова открыта</span>
+        </div>
+        <div class="meta">Отклики до: 07.02 12:00 · 2500 ₽</div>
+        <div class="response-item">
+          <div class="driver">Сидоров · Газель</div>
+          <div class="price">Предложил 2 400 ₽</div>
+          <button class="btn btn-primary btn-small">Подтвердить</button>
+        </div>
+        <div class="order-actions">
+          <button class="btn btn-ghost btn-small">Закрыть приём откликов</button>
+          <button class="btn btn-danger btn-small">Отменить заявку</button>
+        </div>
+      </div>
+      <!-- Завершена: оценить -->
+      <div class="order-item" data-status="completed">
+        <div class="head">
+          <span class="route">Озон → Коледино, 4 палеты</span>
+          <span class="status-badge completed">Завершена</span>
+        </div>
+        <div class="meta">Итоговая цена: 1 900 ₽ · 05.02</div>
+        <button class="btn btn-primary btn-small" data-go="rating">Оценить водителя</button>
+      </div>
+      <!-- Отменена -->
+      <div class="order-item" data-status="cancelled">
+        <div class="head">
+          <span class="route">Яндекс → Алексин, 2 палеты</span>
+          <span class="status-badge cancelled">Отменена</span>
+        </div>
+        <div class="meta">Отменил клиент · 04.02</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Карточка заявки (детально) -->
+  <section id="screen-order-detail" class="screen">
+    <div class="page-header">Заявка WB → Коледино</div>
+    <div class="card order-detail">
+      <div class="section">
+        <div class="section-title">Маршрут и груз</div>
+        <div>4 палеты, до 300 кг/место · Погрузка 07.02 09:00–12:00, Варшавское шоссе 132с9</div>
+        <div class="deadline mt-16">Отклики до: 06.02 18:00</div>
+      </div>
+      <div class="section">
+        <div class="section-title">Цена</div>
+        <div>В заявке: 2000 ₽ · Итоговая (после выбора водителя): из отклика</div>
+      </div>
+      <div class="section">
+        <div class="section-title">Отклики (3)</div>
+        <div class="response-item">
+          <div class="driver">Иванов Иван · Газель ★4.8 <a href="#" class="link-muted" data-go="driver-card">Профиль</a></div>
+          <div class="price">1 800 ₽</div>
+          <div class="comment">Подъеду с 10:00.</div>
+          <button class="btn btn-primary btn-small">Подтвердить</button>
+        </div>
+        <div class="response-item my-response">
+          <div class="driver">Ваш отклик</div>
+          <div class="price">2 200 ₽</div>
+          <div class="comment">Готов в указанное время.</div>
+          <button class="btn btn-ghost btn-small">Редактировать</button>
+          <button class="btn btn-danger btn-small">Отозвать отклик</button>
+        </div>
+      </div>
+      <div class="section order-actions">
+        <button class="btn btn-ghost btn-small">Закрыть приём откликов</button>
+        <button class="btn btn-danger btn-small">Отменить заявку</button>
+        <button class="btn btn-primary" data-go="chat">Открыть чат</button>
+      </div>
+    </div>
+    <button class="btn btn-ghost mt-16" data-go="orders">← К списку заявок</button>
+  </section>
+
+  <!-- Клиент: профиль (редактирование) + мой рейтинг -->
+  <section id="screen-profile-client" class="screen">
+    <div class="page-header">Мой профиль</div>
+
+    <div class="card">
+      <div class="card-title">Компания</div>
+      <input type="text" placeholder="Название ИП / ООО" class="mb-8" />
+      <select class="mb-8"><option>ИП</option><option>ООО</option><option>Физ. лицо</option><option>Самозанятый</option></select>
+      <input type="text" placeholder="ИНН" />
+    </div>
+    <div class="card">
+      <div class="card-title">Адрес склада</div>
+      <div class="map-placeholder mt-16">Точка на карте</div>
+      <input type="text" placeholder="Адрес" class="mt-16" />
+    </div>
+    <div class="card">
+      <div class="card-title">Погрузка</div>
+      <div class="chips mb-8">
+        <span class="chip selected">Пандус</span>
+        <span class="chip">В ноль</span>
+        <span class="chip">Механическая</span>
+        <span class="chip">Подъезд фуры</span>
+      </div>
+      <label>Фото зоны погрузки</label>
+      <div class="map-placeholder mt-16">Загрузить фото</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Режим работы</div>
+      <input type="text" placeholder="Пн–Пт 9:00–18:00" class="mb-8" />
+      <label>Пропуск</label>
+      <select><option>Не нужен</option><option>Нужен</option></select>
+      <label class="mt-16">Парковка</label>
+      <select><option>Бесплатная</option><option>Платная</option></select>
+    </div>
+    <div class="card">
+      <div class="card-title">Контакты ответственного за погрузку</div>
+      <input type="tel" placeholder="Телефон 1" class="mb-8" />
+      <input type="text" placeholder="@nick в Telegram" class="mb-8" />
+      <input type="tel" placeholder="Телефон 2 (необязательно)" class="mb-8" />
+      <input type="text" placeholder="@nick2 в Telegram (необязательно)" class="mb-8" />
+      <button type="button" class="btn btn-ghost btn-small">+ Добавить контакт</button>
+    </div>
+    <div class="card">
+      <label>Форма оплаты</label>
+      <select><option>Наличные</option><option>Безнал</option><option>С НДС</option></select>
+    </div>
+
+    <div class="card">
+      <div class="profile-block">
+        <div class="block-title">Мой рейтинг (как оценивают водители)</div>
+        <div class="profile-row">
+          <span class="key">Средний балл</span>
+          <span class="val rating-big">4.6</span>
+          <span class="rating-stars">★★★★★</span>
+        </div>
+        <div class="profile-row"><span class="key">Отзывов</span><span class="val">24</span></div>
+        <div class="review-card mt-16">
+          <div class="review-head"><span class="review-stars">★★★★★</span><span class="review-date">04.02.2025</span></div>
+          <div class="review-text">Погрузка по времени, всё чётко. Склад удобный.</div>
+        </div>
+        <div class="review-card">
+          <div class="review-head"><span class="review-stars">★★★★☆</span><span class="review-date">30.01.2025</span></div>
+          <div class="review-text">Немного задержали с оформлением, но в целом нормально.</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary mt-16">Сохранить</button>
+    <button class="btn btn-ghost mt-16" data-go="profile-client-view">Предпросмотр: как видят мой профиль водители</button>
+  </section>
+
+  <!-- Профиль клиента и склада (просмотр — как видит водитель) -->
+  <section id="screen-profile-client-view" class="screen">
+    <div class="page-header">Профиль клиента и склада</div>
+    <p class="card-title mb-8">Так видят вашу компанию и склад водители</p>
+
+    <div class="card">
+      <div class="profile-block">
+        <div class="block-title">Компания</div>
+        <div class="profile-row"><span class="key">Название</span><span class="val">ИП Донченко</span></div>
+        <div class="profile-row"><span class="key">ИНН</span><span class="val">7707987654</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="profile-block">
+        <div class="block-title">Склад и адрес</div>
+        <div class="profile-row"><span class="key">Адрес</span><span class="val">Москва, Варшавское шоссе, 132с9</span></div>
+        <div class="map-placeholder mt-16">Карта с точкой</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="profile-block">
+        <div class="block-title">Погрузка</div>
+        <div class="chips mb-8">
+          <span class="chip selected">Пандус</span>
+          <span class="chip selected">Механическая</span>
+          <span class="chip">Подъезд фуры</span>
+        </div>
+        <div class="block-title">Фото зоны погрузки</div>
+        <div class="photo-grid">
+          <div class="photo-thumb">Фото 1</div>
+          <div class="photo-thumb">Фото 2</div>
+          <div class="photo-thumb">Фото 3</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="profile-block">
+        <div class="block-title">Режим работы и условия</div>
+        <div class="profile-row"><span class="key">Режим работы</span><span class="val">Пн–Пт 9:00–18:00</span></div>
+        <div class="profile-row"><span class="key">Пропуск</span><span class="val">Не нужен</span></div>
+        <div class="profile-row"><span class="key">Парковка</span><span class="val">Бесплатная</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="profile-block">
+        <div class="block-title">Контакты ответственного</div>
+        <div class="profile-row"><span class="key">Телефон</span><span class="val">+7 910 671-97-70</span></div>
+        <div class="profile-row"><span class="key">Telegram</span><span class="val">@client_nick</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="profile-block">
+        <div class="block-title">Оплата</div>
+        <div class="profile-row"><span class="key">Форма оплаты</span><span class="val">Безнал, с НДС</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="profile-block">
+        <div class="block-title">Рейтинг клиента (от водителей)</div>
+        <div class="profile-row">
+          <span class="key">Средний балл</span>
+          <span class="val rating-big">4.6</span>
+          <span class="rating-stars">★★★★★</span>
+        </div>
+        <div class="profile-row"><span class="key">Отзывов</span><span class="val">24</span></div>
+        <div class="rating-bar-row mt-16"><span>5</span><span class="rating-stars">★</span><div class="bar"><span style="width:70%"></span></div><span class="text-muted">17</span></div>
+        <div class="rating-bar-row"><span>4</span><span class="rating-stars">★</span><div class="bar"><span style="width:25%"></span></div><span class="text-muted">6</span></div>
+        <div class="review-card mt-16">
+          <div class="review-head"><span class="review-stars">★★★★★</span><span class="review-date">04.02.2025</span></div>
+          <div class="review-text">Погрузка по времени, всё чётко. Склад удобный.</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary mt-16">Написать в Telegram</button>
+    <button class="btn btn-ghost mt-16" data-go="profile-client">← Редактировать мой профиль</button>
+  </section>
+
+  <!-- Мой профиль водителя (редактирование) -->
+  <section id="screen-profile-driver" class="screen">
+    <div class="page-header">Мой профиль водителя</div>
+    <p class="card-title mb-8">Регистрация и редактирование</p>
+    <div class="card">
+      <div class="card-title">Компания</div>
+      <input type="text" placeholder="Название ИП / ООО" class="mb-8" />
+      <select class="mb-8"><option>ИП</option><option>ООО</option><option>Физ. лицо</option><option>Самозанятый</option></select>
+      <input type="text" placeholder="ИНН" />
+    </div>
+    <div class="card">
+      <div class="card-title">Техника</div>
+      <div class="row mb-8">
+        <div><label>Кол-во авто</label><input type="number" placeholder="2" min="1" /></div>
+        <div><label>Палетомест</label><input type="number" placeholder="18" min="1" /></div>
+      </div>
+      <label>Грузоподъёмность</label>
+      <input type="text" placeholder="до 3,5 т" class="mb-8" />
+      <label>Марки и гос. номера (каждое с новой строки или через запятую)</label>
+      <textarea placeholder="Газель А 123 BC 777&#10;КамАЗ В 456 XY 199" rows="2"></textarea>
+    </div>
+    <div class="card">
+      <div class="card-title">Водители (ФИО, телефон, Telegram)</div>
+      <input type="text" placeholder="ФИО" class="mb-8" />
+      <input type="tel" placeholder="Телефон" class="mb-8" />
+      <input type="text" placeholder="@nick в Telegram" class="mb-8" />
+      <button type="button" class="btn btn-ghost btn-small">+ Добавить водителя</button>
+    </div>
+    <button class="btn btn-primary mt-16">Сохранить</button>
+  </section>
+
+  <!-- Карта заявок и водителей -->
+  <section id="screen-map" class="screen">
+    <div class="page-header">Заявки на карте</div>
+    <p class="card-title mb-8">Точки — заявки (погрузка), маркеры — водители (свободны/догруз)</p>
+    <div class="map-placeholder" style="height:280px">Карта (Yandex Maps): заявки + гео водителей</div>
+    <div class="tabs-inline mt-16">
+      <button type="button" class="active">Заявки</button>
+      <button type="button">Водители</button>
+    </div>
+    <div class="card mt-16">
+      <div class="order-item">
+        <div class="route">WB → Коледино, 4 п · 2000 ₽</div>
+        <div class="meta">Варшавское шоссе 132с9 · погрузка 07.02</div>
+      </div>
+      <div class="order-item">
+        <div class="route">Озон → Подольск, 2 п · 2500 ₽</div>
+        <div class="meta">Котовск · погрузка 08.02</div>
+      </div>
+    </div>
+    <button class="btn btn-ghost mt-16" data-go="home">← На главную</button>
+  </section>
+
+  <!-- Чат по заявке -->
+  <section id="screen-chat" class="screen">
+    <div class="page-header">Чат · WB → Коледино</div>
+    <p class="card-title mb-8">Клиент ИП Донченко ↔ Водитель Иванов</p>
+    <div class="card" style="min-height:200px">
+      <div class="review-card" style="margin-left:0; max-width:85%">
+        <div class="review-date">07.02 10:15</div>
+        <div class="review-text">Добрый день, подъезжаю через 20 минут.</div>
+      </div>
+      <div class="review-card" style="margin-left:auto; margin-right:0; max-width:85%; background: rgba(59,130,246,0.15);">
+        <div class="review-date">07.02 10:16</div>
+        <div class="review-text">Хорошо, ждём на проходной.</div>
+      </div>
+      <div class="review-card" style="margin-left:0; max-width:85%">
+        <div class="review-date">07.02 10:35</div>
+        <div class="review-text">Загрузился, выезжаю.</div>
+      </div>
+    </div>
+    <div class="row mt-16">
+      <input type="text" placeholder="Сообщение" style="flex:1" />
+      <button class="btn btn-primary btn-small">Отправить</button>
+    </div>
+    <button class="btn btn-ghost mt-16" data-go="orders">← К заявке</button>
+  </section>
+
+  <!-- Спор -->
+  <section id="screen-dispute" class="screen">
+    <div class="page-header">Спор по заявке</div>
+    <p class="card-title mb-8">WB → Коледино · ИП Донченко / Иванов</p>
+    <div class="card">
+      <div class="profile-row">
+        <span class="key">Статус</span>
+        <span class="val"><span class="status-badge in_progress">В работе</span></span>
+      </div>
+      <div class="profile-row">
+        <span class="key">Открыт</span>
+        <span class="val">07.02.2025</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="block-title">Переписка с администратором</div>
+      <div class="review-card">
+        <div class="review-date">07.02 14:00 · Вы</div>
+        <div class="review-text">Водитель утверждает, что выгрузка была в 15:30, а не в слот 12–15.</div>
+      </div>
+      <div class="review-card" style="background: rgba(59,130,246,0.1);">
+        <div class="review-date">07.02 14:30 · Админ</div>
+        <div class="review-text">Запросили подтверждение со склада. Ответим в течение 24 ч.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="block-title">Решение (после закрытия)</div>
+      <p class="card-title">Пока спор в работе, решение не выставлено.</p>
+    </div>
+    <div class="row mt-16">
+      <input type="text" placeholder="Сообщение в спор" style="flex:1" />
+      <button class="btn btn-primary btn-small">Отправить</button>
+    </div>
+    <button class="btn btn-ghost mt-16" data-go="orders">← К заявке</button>
+  </section>
+
+  <!-- Оценка после поездки -->
+  <section id="screen-rating" class="screen">
+    <div class="page-header">Оценить поездку</div>
+    <p class="card-title mb-8">Заявка Озон → Коледино · Водитель Иванов</p>
+    <div class="card">
+      <div class="block-title">Оценка</div>
+      <div class="rating-stars" style="font-size:32px; margin:12px 0" id="rating-stars">
+        <span data-star="1">☆</span><span data-star="2">☆</span><span data-star="3">☆</span><span data-star="4">☆</span><span data-star="5">☆</span>
+      </div>
+      <label>Комментарий (необязательно)</label>
+      <textarea placeholder="Напишите отзыв" rows="3"></textarea>
+    </div>
+    <button class="btn btn-primary mt-16">Отправить оценку</button>
+    <button class="btn btn-ghost mt-16" data-go="orders">Пропустить</button>
+  </section>
+
+  <!-- Нижняя навигация прототипа -->
+  <nav class="nav-tabs">
+    <button type="button" data-tab="home">Главная</button>
+    <button type="button" data-tab="order">Заявка</button>
+    <button type="button" data-tab="orders">Заявки</button>
+    <button type="button" data-tab="order-detail" style="display:none">Детали</button>
+    <button type="button" data-tab="driver-status">Статус</button>
+    <button type="button" data-tab="driver-card">Водитель</button>
+    <button type="button" data-tab="profile-client">Профиль</button>
+  </nav>
+
+  <script>
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = 'screen-' + btn.dataset.tab;
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+      });
+    });
+
+    document.querySelectorAll('.status-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.status-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        document.getElementById('dogruz-block').style.display =
+          card.dataset.status === 'dogruz' ? 'block' : 'none';
+      });
+    });
+
+    document.querySelectorAll('.chip').forEach(chip => {
+      if (chip.closest('.chips')) chip.addEventListener('click', () => {
+        chip.closest('.chips').querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+      });
+    });
+
+    document.querySelectorAll('[data-role]').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('[data-role]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        var isDriver = btn.dataset.role === 'driver';
+        document.getElementById('driver-bids-hint').style.display = isDriver ? 'block' : 'none';
+        document.getElementById('home-links-client').style.display = isDriver ? 'none' : 'block';
+        document.getElementById('home-links-driver').style.display = isDriver ? 'block' : 'none';
+      });
+    });
+
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const el = document.getElementById('screen-' + screenId);
+      if (el) el.classList.add('active');
+      document.querySelectorAll('.nav-tabs button').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === screenId);
+      });
+    }
+
+    document.querySelectorAll('[data-go]').forEach(el => {
+      el.addEventListener('click', () => {
+        const go = el.dataset.go;
+        if (document.getElementById('screen-' + go)) showScreen(go);
+      });
+    });
+
+    document.querySelectorAll('.tabs-inline button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    // Слот: фиксированный / диапазон
+    document.querySelectorAll('[data-slot-type]').forEach(chip => {
+      chip.addEventListener('click', () => {
+        chip.closest('.chips').querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+        var isRange = chip.dataset.slotType === 'range';
+        document.getElementById('slot-fixed').style.display = isRange ? 'none' : 'block';
+        document.getElementById('slot-range').style.display = isRange ? 'block' : 'none';
+      });
+    });
+
+    // Дедлайн: до даты/времени или за N часов
+    document.querySelectorAll('[data-deadline-type]').forEach(chip => {
+      chip.addEventListener('click', () => {
+        chip.closest('.chips').querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+        var isHours = chip.dataset.deadlineType === 'hours';
+        document.getElementById('deadline-datetime').style.display = isHours ? 'none' : 'block';
+        document.getElementById('deadline-hours').style.display = isHours ? 'block' : 'none';
+      });
+    });
+
+    // Фильтр заявок по вкладке
+    document.querySelectorAll('#order-tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#order-tabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        var filter = btn.dataset.filter;
+        document.querySelectorAll('#orders-list .order-item').forEach(item => {
+          var status = item.dataset.status;
+          var show = filter === 'all' ||
+            (filter === 'draft' && status === 'draft') ||
+            (filter === 'published' && status === 'published') ||
+            (filter === 'taken' && status === 'taken') ||
+            (filter === 'progress' && status === 'progress') ||
+            (filter === 'completed' && status === 'completed') ||
+            (filter === 'cancelled' && status === 'cancelled');
+          item.style.display = show ? 'block' : 'none';
+        });
+      });
+    });
+
+    // Тип груза: подсказка и плейсхолдер веса
+    var cargoHints = { pallet: 'Палета стандарт: 120×80×180 см, до 300 кг (16 коробок 60×40×40)', box: 'Короб стандарт: 60×40×40 см, до 20 кг' };
+    document.getElementById('cargo-type-select').addEventListener('change', function() {
+      var v = this.value;
+      document.getElementById('cargo-hint').textContent = cargoHints[v] || '';
+      document.getElementById('cargo-weight').placeholder = v === 'box' ? 'до 20' : 'до 300';
+    });
+
+    // Оценка: клик по звёздам
+    document.querySelectorAll('#rating-stars [data-star]').forEach(star => {
+      star.addEventListener('click', function() {
+        var n = parseInt(this.dataset.star, 10);
+        document.querySelectorAll('#rating-stars [data-star]').forEach((s, i) => {
+          s.textContent = i < n ? '★' : '☆';
+        });
+      });
+    });
+  </script>
+</body>
+</html>
